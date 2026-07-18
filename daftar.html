@@ -122,8 +122,12 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:linear-gradient(135de
         <label>Nama Lengkap *</label>
         <input type="text" id="f-nama" placeholder="Nama Anda"/>
       </div>
+      <div class="fg">
+        <label>Email *</label>
+        <input type="email" id="f-email" placeholder="email@anda.com"/>
+      </div>
       <button class="btn btn-teal" id="btn-lanjut" onclick="lanjut()"><i class="ti ti-arrow-right"></i> Lanjutkan</button>
-      <div class="info-note"><i class="ti ti-info-circle" style="vertical-align:-2px"></i> Sudah pernah daftar? Cukup masukkan No. HP untuk melihat status Anda.</div>
+      <div class="info-note"><i class="ti ti-info-circle" style="vertical-align:-2px"></i> Sudah pernah daftar? Cukup masukkan No. HP (nama & email boleh dikosongkan) untuk melihat status Anda.</div>
     </div>
 
     <!-- CHOOSE PACKAGE -->
@@ -184,7 +188,7 @@ const SB_URL='https://zdlvoutpmehghzidjooq.supabase.co'
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkbHZvdXRwbWVoZ2h6aWRqb29xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNTAwNzAsImV4cCI6MjA5OTkyNjA3MH0.P2jEyn9HmNzXojJLZTSPWpOViprw44SLz5eEJZwi9EE'
 const db=window.supabase.createClient(SB_URL,SB_KEY)
 
-let EV=null,PKGS=[],reg={nama:null,no_hp:null},selectedPkg=null
+let EV=null,PKGS=[],reg={nama:null,no_hp:null,email:null},selectedPkg=null
 
 function show(s){
   document.querySelectorAll('.state').forEach(e=>e.classList.remove('active'))
@@ -272,11 +276,14 @@ async function lanjut(){
     return
   }
 
-  // Belum terdaftar → nama wajib
+  // Belum terdaftar → nama & email wajib
+  const email=document.getElementById('f-email').value.trim().toLowerCase()
   if(!nama){showFormAlert('Anda belum terdaftar. Isi Nama Lengkap untuk mendaftar.');return}
+  if(!email||!email.includes('@')){showFormAlert('Isi email yang valid untuk mendaftar.');return}
 
   reg.nama=nama
   reg.no_hp=hp
+  reg.email=email
 
   if(EV.is_paid&&PKGS.length){
     document.getElementById('c-hp').textContent=hp
@@ -348,6 +355,7 @@ async function enrollFree(){
     event_id:EV.id,
     nama:reg.nama,
     no_hp:reg.no_hp,
+    email:reg.email,
     payment_status:'free',
     enrolled_at:new Date().toISOString()
   })
@@ -382,6 +390,7 @@ async function submitEnroll(){
     event_id:EV.id,
     nama:reg.nama,
     no_hp:reg.no_hp,
+    email:reg.email,
     package_id:selectedPkg.id,
     bill_amount:billAmount,
     unique_code:uniqueCode,

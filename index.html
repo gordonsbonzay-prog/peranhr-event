@@ -350,7 +350,7 @@ tbody td{padding:10px 12px;border-bottom:1px solid var(--gray2);vertical-align:m
               </div>
 
               <div style="display:flex;gap:8px">
-                <input type="tel" id="mid" placeholder="No. HP peserta…" onkeydown="if(event.key==='Enter')verifyPhone()" style="flex:1;padding:11px 13px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;outline:none;font-family:inherit;transition:all .2s" onfocus="this.style.borderColor='var(--teal)'" onblur="this.style.borderColor='var(--gray2)'"/>
+                <input type="tel" id="mid" placeholder="No. HP / Email peserta…" onkeydown="if(event.key==='Enter')verifyPhone()" style="flex:1;padding:11px 13px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;outline:none;font-family:inherit;transition:all .2s" onfocus="this.style.borderColor='var(--teal)'" onblur="this.style.borderColor='var(--gray2)'"/>
                 <button class="btn btn-teal btn-sm" onclick="verifyPhone()"><i class="ti ti-arrow-right"></i></button>
               </div>
 
@@ -400,6 +400,7 @@ tbody td{padding:10px 12px;border-bottom:1px solid var(--gray2);vertical-align:m
                 <strong><i class="ti ti-info-circle" style="vertical-align:-2px"></i> Format CSV:</strong>
                 <span class="tag">nama</span>
                 <span class="tag">no_hp</span>
+                <span class="tag">email</span>
                 <div style="margin-top:8px;font-size:12px;opacity:.85">Verifikasi menggunakan <strong>No. HP</strong>. Gunakan titik koma (;) atau koma (,) sebagai pemisah.</div>
               </div>
               <div style="margin-bottom:.9rem"><button class="btn btn-sm btn-outline" onclick="dlTemplate()"><i class="ti ti-download"></i> Download Template CSV</button></div>
@@ -996,7 +997,7 @@ function lockVerify(){
 }
 function unlockVerify(){
   const mid=document.getElementById('mid')
-  if(mid){mid.disabled=false;mid.placeholder='No. HP peserta…';mid.style.opacity='1'}
+  if(mid){mid.disabled=false;mid.placeholder='No. HP / Email peserta…';mid.style.opacity='1'}
   document.querySelectorAll('[onclick="verifyPhone()"]').forEach(b=>b.style.display='')
   const old=document.getElementById('expired-banner')
   if(old)old.remove()
@@ -1145,8 +1146,8 @@ function setVB(s){
 }
 
 function verifyPhone(){
-  const val=normPhone(document.getElementById('mid').value)
-  if(!val)return
+  const raw=document.getElementById('mid').value.trim()
+  if(!raw)return
   if(!activeSession){
     setVB('err')
     document.getElementById('vb-err-sub').textContent='Pilih sesi absensi terlebih dahulu'
@@ -1156,10 +1157,17 @@ function verifyPhone(){
   document.getElementById('fb').className='fb'
   document.getElementById('note-wrap').style.display='none'
 
-  const p=ATT.find(a=>normPhone(a.no_hp)===val)
+  let p=null
+  if(raw.includes('@')){
+    const em=raw.toLowerCase()
+    p=ATT.find(a=>(a.email||'').toLowerCase()===em)
+  }else{
+    const val=normPhone(raw)
+    p=ATT.find(a=>normPhone(a.no_hp)===val)
+  }
   if(!p){
     setVB('err')
-    document.getElementById('vb-err-sub').textContent='No. HP tidak ditemukan dalam daftar peserta event ini'
+    document.getElementById('vb-err-sub').textContent='No. HP / email tidak ditemukan dalam daftar peserta event ini'
     setTimeout(()=>setVB('idle'),3500);return
   }
 
@@ -1173,9 +1181,9 @@ function verifyPhone(){
 
   CSI=p.id;setVB('ok')
   document.getElementById('vb-name').textContent=p.nama
-  document.getElementById('vb-sub').textContent=p.no_hp
+  document.getElementById('vb-sub').textContent=p.no_hp+(p.email?' · '+p.email:'')
   document.getElementById('fb-name').textContent=p.nama
-  document.getElementById('fb-meta').textContent='No. HP: '+p.no_hp
+  document.getElementById('fb-meta').textContent='No. HP: '+p.no_hp+(p.email?' · '+p.email:'')
   document.getElementById('fb').className='fb show'
   document.getElementById('note-inp').value=''
   document.getElementById('note-wrap').style.display='block'
@@ -1200,16 +1208,16 @@ function filterAtt(v){FT=v;renderAtt()}
 
 function renderAtt(){
   const tb=document.getElementById('att-body'),ft=FT.toLowerCase()
-  const list=ATT.filter(p=>!ft||(p.nama?.toLowerCase().includes(ft)||normPhone(p.no_hp).includes(normPhone(ft))))
+  const list=ATT.filter(p=>!ft||(p.nama?.toLowerCase().includes(ft)||normPhone(p.no_hp).includes(normPhone(ft))||(p.email||'').toLowerCase().includes(ft)))
 
   const thead=document.querySelector('#sub-scan thead tr')
   if(thead){
-    thead.innerHTML='<th>No. HP</th><th>Nama</th>'
+    thead.innerHTML='<th>No. HP</th><th>Nama</th><th>Email</th>'
       +SESSIONS.map(s=>`<th>${s.name}</th>`).join('')
       +'<th>Keterangan</th>'
   }
 
-  const totalCols=3+SESSIONS.length
+  const totalCols=4+SESSIONS.length
   if(!list.length){tb.innerHTML=`<tr><td colspan="${totalCols}" class="nd"><i class="ti ti-users"></i>Belum ada peserta</td></tr>`;return}
 
   tb.innerHTML=list.map(p=>{const c=gc(p.id)
@@ -1222,6 +1230,7 @@ function renderAtt(){
     return`<tr>
     <td style="font-family:monospace;font-size:12px;color:var(--text2)">${p.no_hp}</td>
     <td><div class="nc"><div class="av" style="background:${c.bg};color:${c.t}">${gi(p.nama)}</div><span style="font-size:13px;font-weight:700">${p.nama}</span></div></td>
+    <td style="font-size:12px;color:var(--text2)">${p.email||'—'}</td>
     ${sessCells}
     <td><input class="in-note" value="${p.keterangan||''}" placeholder="Catatan…" onchange="updNote('${p.id}',this.value)" ${window._evExpired?'disabled style="opacity:.5"':''}/></td>
   </tr>`}).join('')
@@ -1241,11 +1250,11 @@ function renderPs(){
   const thead=document.querySelector('#sub-ps thead tr')
   if(thead){
     thead.innerHTML=isPaidEvent
-      ?'<th>No. HP</th><th>Nama</th><th>Paket</th><th>Tagihan</th><th>Pembayaran</th><th>Hadir</th>'
-      :'<th>No. HP</th><th>Nama</th><th>Status</th>'
+      ?'<th>No. HP</th><th>Nama</th><th>Email</th><th>Paket</th><th>Tagihan</th><th>Pembayaran</th><th>Hadir</th>'
+      :'<th>No. HP</th><th>Nama</th><th>Email</th><th>Status</th>'
   }
 
-  if(!ATT.length){tb.innerHTML='<tr><td colspan="6" class="nd"><i class="ti ti-users"></i>Belum ada peserta</td></tr>';return}
+  if(!ATT.length){tb.innerHTML='<tr><td colspan="7" class="nd"><i class="ti ti-users"></i>Belum ada peserta</td></tr>';return}
 
   if(isPaidEvent){
     tb.innerHTML=ATT.map(p=>{
@@ -1257,6 +1266,7 @@ function renderPs(){
       return `<tr>
         <td style="font-family:monospace;font-size:12px;color:var(--text2)">${p.no_hp}</td>
         <td style="font-weight:700">${p.nama}</td>
+        <td style="font-size:12px;color:var(--text2)">${p.email||'—'}</td>
         <td style="font-size:12px">${pkgName(p.package_id)}</td>
         <td style="font-size:13px;font-weight:700">${fmtRp(p.bill_amount)}</td>
         <td>${payBadge}</td>
@@ -1267,6 +1277,7 @@ function renderPs(){
     tb.innerHTML=ATT.map(p=>`<tr>
       <td style="font-family:monospace;font-size:12px;color:var(--text2)">${p.no_hp}</td>
       <td style="font-weight:700">${p.nama}</td>
+      <td style="font-size:12px;color:var(--text2)">${p.email||'—'}</td>
       <td>${p.hadir?'<span class="badge green"><i class="ti ti-check" style="font-size:10px"></i> Hadir</span>':'<span class="badge gray">Belum</span>'}</td>
     </tr>`).join('')
   }
@@ -1285,14 +1296,14 @@ function parseCSV(text){
   if(lines.length<2)return null
   const sep=lines[0].includes(';')?';':','
   const headers=lines[0].split(sep).map(h=>h.trim().replace(/"/g,'').toLowerCase())
-  for(const r of ['nama','no_hp']){if(!headers.includes(r)){alert('Kolom "'+r+'" tidak ditemukan. Pastikan file CSV memiliki kolom: nama, no_hp');return null}}
+  for(const r of ['nama','no_hp']){if(!headers.includes(r)){alert('Kolom "'+r+'" tidak ditemukan. Pastikan file CSV memiliki kolom: nama, no_hp, email');return null}}
   const rows=[]
   for(let i=1;i<lines.length;i++){
     const vals=lines[i].split(sep).map(v=>v.trim().replace(/"/g,''))
     if(vals.every(v=>!v))continue
     const o={};headers.forEach((h,idx)=>o[h]=vals[idx]||'')
     if(!o.nama||!o.no_hp)continue
-    rows.push({event_id:CEV,nama:o.nama,no_hp:normPhone(o.no_hp)})
+    rows.push({event_id:CEV,nama:o.nama,no_hp:normPhone(o.no_hp),email:(o.email||'').toLowerCase()})
   }
   return rows
 }
@@ -1307,7 +1318,7 @@ async function handleCSV(e){
 }
 
 function dlTemplate(){
-  const csv='nama;no_hp\nBudi Santoso;081234567890'
+  const csv='nama;no_hp;email\nBudi Santoso;081234567890;budi@email.com'
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='template_peserta_peranhr.csv';a.click()
 }
 
@@ -1324,11 +1335,11 @@ function sessJam(p,s){
 function dlAll(){
   if(!ATT.length){alert('Belum ada data peserta.');return}
   const isPaidEvent=currentEvData?.is_paid
-  let h=['No. HP','Nama',...SESSIONS.map(s=>'Jam '+s.name),'Status','Keterangan']
-  if(isPaidEvent)h=['No. HP','Nama','Paket','Tagihan','Pembayaran',...SESSIONS.map(s=>'Jam '+s.name),'Status','Keterangan']
+  let h=['No. HP','Nama','Email',...SESSIONS.map(s=>'Jam '+s.name),'Status','Keterangan']
+  if(isPaidEvent)h=['No. HP','Nama','Email','Paket','Tagihan','Pembayaran',...SESSIONS.map(s=>'Jam '+s.name),'Status','Keterangan']
   const rows=ATT.map(p=>{
     const anyHadir=SESSIONS.some(s=>getSessAtt(p.id,s.id))||p.hadir
-    const base=[p.no_hp,p.nama]
+    const base=[p.no_hp,p.nama,p.email||'']
     const paid=isPaidEvent?[pkgName(p.package_id),p.bill_amount||'',p.payment_status==='paid'?'Lunas':p.payment_status==='free'?'Gratis':'Belum Lunas']:[]
     return [...base,...paid,...SESSIONS.map(s=>sessJam(p,s)),anyHadir?'Hadir':'Belum Hadir',p.keterangan]
   })
@@ -1337,8 +1348,8 @@ function dlAll(){
 function dlHadir(){
   const hadir=ATT.filter(p=>p.hadir||SESSIONS.some(s=>getSessAtt(p.id,s.id)))
   if(!hadir.length){alert('Belum ada peserta yang hadir.');return}
-  const h=['No. HP','Nama',...SESSIONS.map(s=>'Jam '+s.name),'Keterangan']
-  const rows=hadir.map(p=>[p.no_hp,p.nama,...SESSIONS.map(s=>sessJam(p,s)),p.keterangan])
+  const h=['No. HP','Nama','Email',...SESSIONS.map(s=>'Jam '+s.name),'Keterangan']
+  const rows=hadir.map(p=>[p.no_hp,p.nama,p.email||'',...SESSIONS.map(s=>sessJam(p,s)),p.keterangan])
   dlCSV(makeCSV(rows,h),'Laporan Kehadiran - '+CEVNAME+'.csv')
 }
 
