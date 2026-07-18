@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Pendaftaran — PeranHR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --teal:#2EC4B6;--teal-bright:#3CDCC8;--teal-light:#E0FAF6;--teal-dark:#1FA396;
+  --sea:#2895B4;--red:#E05252;--red-light:#FDECEA;
+  --dark:#0E3A45;--dark2:#155263;
+  --gray:#F2F7F7;--gray2:#DEEAEA;
+  --text:#0E3A45;--text2:#5E7A80;
+  --radius:10px;--radius-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:linear-gradient(135deg,var(--dark),var(--dark2));min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+.card{background:#fff;border-radius:20px;width:100%;max-width:460px;box-shadow:0 24px 80px rgba(0,0,0,.3);overflow:hidden}
+.poster{width:100%;display:block;max-height:280px;object-fit:cover}
+.header{background:linear-gradient(135deg,var(--dark),var(--dark2));padding:1.5rem;text-align:center;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;width:200px;height:200px;border-radius:50%;border:40px solid rgba(60,220,200,.08);top:-60px;right:-60px}
+.brand{font-size:13px;font-weight:800;color:var(--teal-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:.75rem}
+.ev-name{font-size:20px;font-weight:800;color:#fff;margin-bottom:4px;line-height:1.3;position:relative}
+.ev-meta{font-size:12px;color:rgba(255,255,255,.55);position:relative}
+.body{padding:1.75rem}
+.desc{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:1px solid var(--gray2)}
+.section-label{font-size:11px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.75rem;display:flex;align-items:center;gap:6px}
+.section-label i{color:var(--teal)}
+.btn{padding:13px 20px;border:none;border-radius:var(--radius);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;width:100%}
+.btn-teal{background:linear-gradient(135deg,var(--teal-bright),var(--teal-dark));color:#fff;box-shadow:0 4px 14px rgba(46,196,182,.35)}
+.btn-teal:hover{transform:translateY(-1px)}
+.btn-teal:disabled{opacity:.6;transform:none;cursor:not-allowed}
+.btn-outline{background:#fff;border:1.5px solid var(--gray2);color:var(--text);font-weight:700}
+.state{display:none}
+.state.active{display:block}
+.center{text-align:center;padding:1.5rem 0}
+.center i.big{font-size:44px;display:block;margin-bottom:12px}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:11px;font-weight:800;margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+.fg input{width:100%;padding:12px 14px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;font-family:inherit;outline:none;transition:all .2s}
+.fg input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(46,196,182,.12)}
+.id-box{background:var(--teal-light);border:1px solid rgba(46,196,182,.3);border-radius:var(--radius-lg);padding:1.25rem;text-align:center;margin-bottom:1.25rem}
+.id-phone{font-size:13px;color:var(--teal-dark);font-weight:700;font-family:monospace;letter-spacing:1px}
+.id-name{font-size:22px;font-weight:800;color:var(--dark);margin-top:4px}
+.id-sub{font-size:12px;color:var(--text2);margin-top:4px}
+.pkg{border:2px solid var(--gray2);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:.75rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:space-between}
+.pkg:hover{border-color:var(--teal)}
+.pkg.selected{border-color:var(--teal);background:var(--teal-light)}
+.pkg-name{font-size:15px;font-weight:800;color:var(--dark)}
+.pkg-price{font-size:14px;font-weight:800;color:var(--teal-dark)}
+.pkg-radio{width:20px;height:20px;border:2px solid var(--gray2);border-radius:50%;flex-shrink:0;margin-right:12px;position:relative}
+.pkg.selected .pkg-radio{border-color:var(--teal)}
+.pkg.selected .pkg-radio::after{content:'';position:absolute;inset:3px;background:var(--teal);border-radius:50%}
+.pkg-left{display:flex;align-items:center}
+.bill-box{background:var(--dark);border-radius:var(--radius-lg);padding:1.5rem;text-align:center;margin-bottom:1.25rem}
+.bill-label{font-size:12px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.bill-amount{font-size:32px;font-weight:800;color:var(--teal-bright);font-family:monospace}
+.bill-note{font-size:11px;color:rgba(255,255,255,.4);margin-top:8px;line-height:1.6}
+.bill-note strong{color:#F0A0A0}
+.rek-box{background:var(--gray);border:1px solid var(--gray2);border-radius:var(--radius);padding:1rem;font-size:13px;color:var(--dark);white-space:pre-line;line-height:1.7;margin-bottom:1rem}
+.qris-img{width:100%;max-width:280px;border-radius:var(--radius);margin:0 auto 1rem;display:block;border:1px solid var(--gray2)}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:20px;font-size:13px;font-weight:800;margin-top:8px}
+.status-badge.unpaid{background:var(--red-light);color:var(--red)}
+.status-badge.paid{background:#dcfce7;color:#166534}
+.alert-msg{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:1rem;display:none;align-items:center;gap:8px}
+.alert-msg.error{background:var(--red-light);color:var(--red);border:1px solid #f5c6c2;display:flex}
+.info-note{background:var(--teal-light);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--teal-dark);line-height:1.6;margin-top:1rem;text-align:center}
+.footer{padding:1rem;text-align:center;font-size:11px;color:var(--text2);border-top:1px solid var(--gray2)}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <img class="poster" id="ev-poster" style="display:none"/>
+  <div class="header">
+    <div class="brand">PeranHR</div>
+    <div class="ev-name" id="h-name">Memuat event...</div>
+    <div class="ev-meta" id="h-meta">—</div>
+  </div>
+
+  <div class="body">
+
+    <!-- LOADING -->
+    <div class="state active" id="st-loading">
+      <div class="center"><i class="ti ti-loader-2 spin big" style="color:var(--teal)"></i><p style="font-size:13px;color:var(--text2)">Memuat data event...</p></div>
+    </div>
+
+    <!-- INVALID -->
+    <div class="state" id="st-invalid">
+      <div class="center">
+        <i class="ti ti-circle-x big" style="color:var(--red)"></i>
+        <h3 style="font-size:17px;margin-bottom:6px">Event Tidak Ditemukan</h3>
+        <p style="font-size:13px;color:var(--text2);line-height:1.6">Link tidak valid atau event sudah tidak tersedia.<br/>Hubungi panitia untuk informasi lebih lanjut.</p>
+      </div>
+    </div>
+
+    <!-- EXPIRED -->
+    <div class="state" id="st-expired">
+      <div class="center">
+        <i class="ti ti-lock big" style="color:var(--red)"></i>
+        <h3 style="font-size:17px;margin-bottom:6px" id="exp-title">Pendaftaran Ditutup</h3>
+        <p style="font-size:13px;color:var(--text2);line-height:1.6" id="exp-sub">Event ini sudah melewati batas waktu pendaftaran.</p>
+      </div>
+    </div>
+
+    <!-- FORM DAFTAR -->
+    <div class="state" id="st-form">
+      <div id="ev-desc" class="desc" style="display:none"></div>
+      <div class="section-label"><i class="ti ti-user-plus"></i> Daftar / Cek Status</div>
+      <div class="alert-msg error" id="form-alert"></div>
+      <div class="fg">
+        <label>No. HP / WhatsApp *</label>
+        <input type="tel" id="f-hp" placeholder="0812xxxxxxxx"/>
+      </div>
+      <div class="fg">
+        <label>Nama Lengkap *</label>
+        <input type="text" id="f-nama" placeholder="Nama Anda"/>
+      </div>
+      <button class="btn btn-teal" id="btn-lanjut" onclick="lanjut()"><i class="ti ti-arrow-right"></i> Lanjutkan</button>
+      <div class="info-note"><i class="ti ti-info-circle" style="vertical-align:-2px"></i> Sudah pernah daftar? Cukup masukkan No. HP untuk melihat status Anda.</div>
+    </div>
+
+    <!-- CHOOSE PACKAGE -->
+    <div class="state" id="st-pkg">
+      <div class="id-box">
+        <div class="id-phone" id="c-hp">—</div>
+        <div class="id-name" id="c-nama">—</div>
+        <div class="id-sub">Data pendaftar</div>
+      </div>
+      <div class="section-label"><i class="ti ti-package"></i> Pilih Paket</div>
+      <div id="pkg-list"></div>
+      <div class="alert-msg error" id="pkg-alert"></div>
+      <button class="btn btn-teal" style="margin-top:.5rem" onclick="submitEnroll()" id="btn-enroll"><i class="ti ti-circle-check"></i> Daftar Sekarang</button>
+    </div>
+
+    <!-- CONFIRM FREE -->
+    <div class="state" id="st-free">
+      <div class="center">
+        <i class="ti ti-circle-check big" style="color:#0F6E56"></i>
+        <h3 style="font-size:18px;margin-bottom:6px" id="free-title">Pendaftaran Berhasil!</h3>
+        <div class="id-box" style="margin-top:1rem">
+          <div class="id-phone" id="f2-hp">—</div>
+          <div class="id-name" id="f2-nama">—</div>
+        </div>
+        <p style="font-size:13px;color:var(--text2);line-height:1.7" id="free-sub">Anda telah terdaftar sebagai peserta.<br/>Sampai jumpa di event! 🎉</p>
+      </div>
+    </div>
+
+    <!-- BILL -->
+    <div class="state" id="st-bill">
+      <div class="center" style="padding-bottom:.5rem">
+        <i class="ti ti-circle-check big" style="color:#0F6E56"></i>
+        <h3 style="font-size:18px" id="bill-title">Pendaftaran Berhasil!</h3>
+      </div>
+      <div class="id-box">
+        <div class="id-phone" id="b-hp">—</div>
+        <div class="id-name" id="b-nama">—</div>
+        <div class="id-sub" id="b-pkg">Paket: —</div>
+        <div id="b-status"></div>
+      </div>
+      <div class="bill-box">
+        <div class="bill-label">Total yang Harus Ditransfer</div>
+        <div class="bill-amount" id="b-amount">Rp 0</div>
+        <div class="bill-note">Transfer <strong>TEPAT</strong> sesuai nominal di atas (termasuk 3 digit terakhir)<br/>agar pembayaran mudah diverifikasi panitia.</div>
+      </div>
+      <div class="section-label"><i class="ti ti-credit-card"></i> Pembayaran</div>
+      <img class="qris-img" id="b-qris" style="display:none"/>
+      <div class="rek-box" id="b-rekening">—</div>
+      <div class="info-note" id="bill-note">Simpan halaman ini sebagai bukti.<br/>Anda bisa masukkan No. HP di link yang sama untuk melihat status.</div>
+    </div>
+
+  </div>
+  <div class="footer">Made with <span style="color:var(--teal)">♥</span> by <strong>Risza Oki Pardira</strong> · PeranHR</div>
+</div>
+
+<script>
+const SB_URL='https://zdlvoutpmehghzidjooq.supabase.co'
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkbHZvdXRwbWVoZ2h6aWRqb29xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNTAwNzAsImV4cCI6MjA5OTkyNjA3MH0.P2jEyn9HmNzXojJLZTSPWpOViprw44SLz5eEJZwi9EE'
+const db=window.supabase.createClient(SB_URL,SB_KEY)
+
+let EV=null,PKGS=[],reg={nama:null,no_hp:null},selectedPkg=null
+
+function show(s){
+  document.querySelectorAll('.state').forEach(e=>e.classList.remove('active'))
+  document.getElementById('st-'+s).classList.add('active')
+}
+function fmtRp(n){return 'Rp '+Number(n).toLocaleString('id-ID')}
+function normPhone(v){
+  let p=String(v||'').replace(/\D/g,'')
+  if(p.startsWith('62'))p='0'+p.slice(2)
+  return p
+}
+
+;(async()=>{
+  const params=new URLSearchParams(location.search)
+  const evId=params.get('event')
+  if(!evId){show('invalid');return}
+
+  const {data:ev,error}=await db.from('events').select('*').eq('id',evId).single()
+  if(error||!ev){show('invalid');return}
+  EV=ev
+
+  document.getElementById('h-name').textContent=ev.name
+  document.getElementById('h-meta').textContent=new Date(ev.date).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(ev.location?' · '+ev.location:'')
+
+  if(ev.poster_url){
+    const img=document.getElementById('ev-poster')
+    img.src=ev.poster_url
+    img.style.display='block'
+  }
+  if(ev.description){
+    const d=document.getElementById('ev-desc')
+    d.textContent=ev.description
+    d.style.display='block'
+  }
+
+  // Cek expired event
+  if(ev.expired_date){
+    const exp=new Date(ev.expired_date);exp.setHours(23,59,59,999)
+    if(new Date()>exp){show('expired');return}
+  }
+
+  // Cek batas akhir pendaftaran
+  if(ev.enroll_deadline){
+    const dl=new Date(ev.enroll_deadline);dl.setHours(23,59,59,999)
+    if(new Date()>dl){
+      document.getElementById('exp-title').textContent='Pendaftaran Sudah Ditutup'
+      document.getElementById('exp-sub').innerHTML='Batas akhir pendaftaran event ini adalah <strong>'+new Date(ev.enroll_deadline).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'</strong>.<br/>Hubungi panitia untuk informasi lebih lanjut.'
+      show('expired');return
+    }
+  }
+
+  if(ev.enrollment_type!=='self'){show('invalid');return}
+
+  if(ev.is_paid){
+    const {data:pkgs}=await db.from('packages').select('*').eq('event_id',evId).order('price')
+    PKGS=pkgs||[]
+  }
+
+  show('form')
+})()
+
+function showFormAlert(msg){
+  const el=document.getElementById('form-alert')
+  el.innerHTML='<i class="ti ti-alert-circle"></i> '+msg
+  el.style.display='flex'
+  setTimeout(()=>el.style.display='none',5000)
+}
+
+async function lanjut(){
+  const hp=normPhone(document.getElementById('f-hp').value)
+  const nama=document.getElementById('f-nama').value.trim()
+  if(!hp){showFormAlert('Masukkan No. HP terlebih dahulu.');return}
+  if(hp.length<9){showFormAlert('No. HP tidak valid.');return}
+
+  const btn=document.getElementById('btn-lanjut')
+  btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2 spin"></i> Memeriksa...'
+
+  // Cek apakah sudah terdaftar
+  const {data:existing}=await db.from('attendees').select('*').eq('event_id',EV.id).eq('no_hp',hp).maybeSingle()
+
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-arrow-right"></i> Lanjutkan'
+
+  if(existing){
+    showExistingStatus(existing)
+    return
+  }
+
+  // Belum terdaftar → nama wajib
+  if(!nama){showFormAlert('Anda belum terdaftar. Isi Nama Lengkap untuk mendaftar.');return}
+
+  reg.nama=nama
+  reg.no_hp=hp
+
+  if(EV.is_paid&&PKGS.length){
+    document.getElementById('c-hp').textContent=hp
+    document.getElementById('c-nama').textContent=nama
+    renderPkgs()
+    show('pkg')
+  }else{
+    await enrollFree()
+  }
+}
+
+async function showExistingStatus(att){
+  let pkgLabel='—'
+  if(att.package_id){
+    const {data:pkg}=await db.from('packages').select('name').eq('id',att.package_id).single()
+    pkgLabel=pkg?.name||'—'
+  }
+
+  if(EV.is_paid&&att.bill_amount){
+    document.getElementById('b-hp').textContent=att.no_hp
+    document.getElementById('b-nama').textContent=att.nama
+    document.getElementById('b-pkg').textContent='Paket: '+pkgLabel
+    document.getElementById('b-amount').textContent=fmtRp(att.bill_amount)
+    const statusEl=document.getElementById('b-status')
+    if(att.payment_status==='paid'){
+      statusEl.innerHTML='<div class="status-badge paid"><i class="ti ti-circle-check"></i> Sudah Lunas</div>'
+    }else{
+      statusEl.innerHTML='<div class="status-badge unpaid"><i class="ti ti-clock"></i> Belum Lunas</div>'
+    }
+    if(EV.qris_url){
+      document.getElementById('b-qris').src=EV.qris_url
+      document.getElementById('b-qris').style.display='block'
+    }
+    document.getElementById('b-rekening').textContent=EV.rekening_info||'—'
+    document.getElementById('bill-title').textContent='Anda Sudah Terdaftar'
+    document.getElementById('bill-note').innerHTML='Untuk perubahan data atau paket, silakan hubungi <strong>panitia</strong>.'
+    show('bill')
+  }else{
+    document.getElementById('f2-hp').textContent=att.no_hp
+    document.getElementById('f2-nama').textContent=att.nama
+    document.getElementById('free-title').textContent='Anda Sudah Terdaftar'
+    document.getElementById('free-sub').innerHTML='Untuk perubahan data, silakan hubungi <strong>panitia</strong>.'
+    show('free')
+  }
+}
+
+function renderPkgs(){
+  const el=document.getElementById('pkg-list')
+  el.innerHTML=PKGS.map(p=>`
+    <div class="pkg" id="pkg-${p.id}" onclick="selectPkg('${p.id}')">
+      <div class="pkg-left">
+        <div class="pkg-radio"></div>
+        <div>
+          <div class="pkg-name">${p.name}</div>
+          ${p.description?`<div style="font-size:12px;color:var(--text2)">${p.description}</div>`:''}
+        </div>
+      </div>
+      <div class="pkg-price">${fmtRp(p.price)}</div>
+    </div>`).join('')
+}
+function selectPkg(id){
+  selectedPkg=PKGS.find(p=>p.id===id)
+  document.querySelectorAll('.pkg').forEach(e=>e.classList.remove('selected'))
+  document.getElementById('pkg-'+id).classList.add('selected')
+}
+
+async function enrollFree(){
+  const {error}=await db.from('attendees').insert({
+    event_id:EV.id,
+    nama:reg.nama,
+    no_hp:reg.no_hp,
+    payment_status:'free',
+    enrolled_at:new Date().toISOString()
+  })
+  if(error){
+    if(error.message.includes('unique')||error.message.includes('duplicate')){
+      const {data:existing}=await db.from('attendees').select('*').eq('event_id',EV.id).eq('no_hp',reg.no_hp).single()
+      if(existing){showExistingStatus(existing);return}
+    }
+    showFormAlert('Gagal mendaftar: '+error.message)
+    return
+  }
+  document.getElementById('f2-hp').textContent=reg.no_hp
+  document.getElementById('f2-nama').textContent=reg.nama
+  show('free')
+}
+
+async function submitEnroll(){
+  if(!selectedPkg){
+    const el=document.getElementById('pkg-alert')
+    el.innerHTML='<i class="ti ti-alert-circle"></i> Pilih paket terlebih dahulu.'
+    el.style.display='flex'
+    setTimeout(()=>el.style.display='none',4000)
+    return
+  }
+  const btn=document.getElementById('btn-enroll')
+  btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2 spin"></i> Memproses...'
+
+  const uniqueCode=Math.floor(Math.random()*900)+100
+  const billAmount=Number(selectedPkg.price)+uniqueCode
+
+  const {error}=await db.from('attendees').insert({
+    event_id:EV.id,
+    nama:reg.nama,
+    no_hp:reg.no_hp,
+    package_id:selectedPkg.id,
+    bill_amount:billAmount,
+    unique_code:uniqueCode,
+    payment_status:'unpaid',
+    enrolled_at:new Date().toISOString()
+  })
+
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-circle-check"></i> Daftar Sekarang'
+
+  if(error){
+    if(error.message.includes('unique')||error.message.includes('duplicate')){
+      const {data:existing}=await db.from('attendees').select('*').eq('event_id',EV.id).eq('no_hp',reg.no_hp).single()
+      if(existing){showExistingStatus(existing);return}
+    }
+    const el=document.getElementById('pkg-alert')
+    el.innerHTML='<i class="ti ti-alert-circle"></i> Gagal: '+error.message
+    el.style.display='flex'
+    return
+  }
+
+  document.getElementById('b-hp').textContent=reg.no_hp
+  document.getElementById('b-nama').textContent=reg.nama
+  document.getElementById('b-pkg').textContent='Paket: '+selectedPkg.name
+  document.getElementById('b-amount').textContent=fmtRp(billAmount)
+  document.getElementById('b-status').innerHTML='<div class="status-badge unpaid"><i class="ti ti-clock"></i> Menunggu Pembayaran</div>'
+  if(EV.qris_url){
+    document.getElementById('b-qris').src=EV.qris_url
+    document.getElementById('b-qris').style.display='block'
+  }
+  document.getElementById('b-rekening').textContent=EV.rekening_info||'—'
+  show('bill')
+}
+</script>
+</body>
+</html>
